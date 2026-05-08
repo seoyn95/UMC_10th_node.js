@@ -8,6 +8,5 @@ export const reviewAdd = async (data: ReviewRequest) => {
   }
 
   const reviewId = await addReview(data);
-  const review = await getReview(reviewId);
-  return review;
+  return await getReview(reviewId);
 };

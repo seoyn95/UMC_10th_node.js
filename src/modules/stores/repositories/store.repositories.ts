@@ -1,33 +1,36 @@
-import { ResultSetHeader, RowDataPacket } from "mysql2";
-import { pool } from "../../../db.config.js";
+import { prisma } from "../../../db.config.js";
+import { StoreRequest } from "../dtos/store.dto.js";
 
-export const addStore = async (data: any): Promise<number> => {
-  const conn = await pool.getConnection();
-  try {
-    const [result] = await pool.query<ResultSetHeader>(
-      `INSERT INTO store (name, address, rating, category_id, region_id) VALUES (?, ?, ?, ?, ?);`,
-      [data.name, data.address, data.rating, data.category_id, data.region_id]
-    );
-    return result.insertId;
-  } catch (err) {
-    throw new Error(`오류가 발생했어요: ${err}`);
-  } finally {
-    conn.release();
-  }
+export const addStore = async (data: StoreRequest): Promise<number> => {
+  const created = await prisma.store.create({
+    data: {
+      name: data.name,
+      address: data.address,
+      rating: data.rating ?? 0,
+      categoryId: data.category_id,
+      regionId: data.region_id,
+    },
+  });
+  return created.id;
 };
 
 export const getStore = async (storeId: number): Promise<any | null> => {
-  const conn = await pool.getConnection();
-  try {
-    const [store] = await pool.query<RowDataPacket[]>(
-      `SELECT * FROM store WHERE id = ?;`,
-      [storeId]
-    );
-    if (store.length === 0) return null;
-    return store[0];
-  } catch (err) {
-    throw new Error(`오류가 발생했어요: ${err}`);
-  } finally {
-    conn.release();
-  }
+  return await prisma.store.findUnique({ where: { id: storeId } });
+};
+
+export const getAllStoreReviews = async (storeId: number, cursor: number) => {
+  return await prisma.review.findMany({
+    select: { id: true, body: true, storeId: true, memberId: true, store: true, member: true },
+    where: { storeId, id: { gt: cursor } },
+    orderBy: { id: "asc" },
+    take: 5,
+  });
+};
+
+export const getMissionsByStoreId = async (storeId: number, cursor: number) => {
+  return await prisma.mission.findMany({
+    where: { storeId, id: { gt: cursor } },
+    orderBy: { id: "asc" },
+    take: 5,
+  });
 };

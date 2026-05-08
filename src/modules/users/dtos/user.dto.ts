@@ -1,31 +1,36 @@
-// 1. 회원가입 요청 데이터의 설계도
 export interface UserSignUpRequest {
   name: string;
   email: string;
-  password: string;
-  phoneNum: string;
-  nickname: string;
+  gender: string;
+  birth: Date;
+  address: string;
+  detailAddress?: string;
+  phoneNumber: string;
 }
 
-// 2. 요청받은 데이터를 우리 시스템에 맞는 데이터로 변환
 export const bodyToUser = (body: UserSignUpRequest): UserSignUpRequest => {
   return {
     name: body.name,
     email: body.email,
-    password: body.password,
-    phoneNum: body.phoneNum,
-    nickname: body.nickname,
+    gender: body.gender,
+    birth: new Date(body.birth),
+    address: body.address,
+    detailAddress: body.detailAddress,
+    phoneNumber: body.phoneNumber,
   };
 };
 
-// 3. DB에서 가져온 user 데이터를 응답 형식으로 변환
-export const responseFromUser = (user: any) => {
+export interface UserSignUpResponse {
+  email: string;
+  name: string;
+  preferCategory: string[];
+}
+
+export const responseFromUser = (data: { user: any; preferences: any[] }): UserSignUpResponse => {
+  const preferCategory = data.preferences.map((p) => p.foodCategory.name);
   return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    phoneNum: user.phoneNum,
-    nickname: user.nickname,
-    createdAt: user.createdAt,
+    email: data.user.email,
+    name: data.user.name,
+    preferCategory,
   };
 };
