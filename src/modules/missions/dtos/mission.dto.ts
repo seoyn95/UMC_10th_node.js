@@ -4,10 +4,7 @@ export interface MissionRequest {
   mission_spec: string;
 }
 
-export const bodyToMission = (body: MissionRequest): MissionRequest => {
-  return {
-    store_id: body.store_id,
-    reward: body.reward,
-    mission_spec: body.mission_spec,
-  };
-};
+export interface MemberMissionRequest {
+  member_id: number;
+  mission_id: number;
+}

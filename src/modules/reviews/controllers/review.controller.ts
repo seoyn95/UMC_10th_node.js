@@ -1,9 +1,16 @@
-import { Request, Response, NextFunction } from "express";
-import { StatusCodes } from "http-status-codes";
-import { bodyToReview, ReviewRequest } from "../dtos/review.dto.js";
+import { Body, Controller, Post, Route, Tags } from "tsoa";
+import { ReviewRequest } from "../dtos/review.dto.js";
 import { reviewAdd } from "../services/review.service.js";
+import { ApiResponse, success } from "../../../common/responses/response.js";
 
-export const handleAddReview = async (req: Request, res: Response, next: NextFunction) => {
-  const review = await reviewAdd(bodyToReview(req.body as ReviewRequest));
-  res.status(StatusCodes.OK).json({ result: review });
-};
+@Route("reviews")
+@Tags("Reviews")
+export class ReviewController extends Controller {
+  @Post()
+  public async handleAddReview(
+    @Body() body: ReviewRequest,
+  ): Promise<ApiResponse<any>> {
+    const review = await reviewAdd(body);
+    return success(review);
+  }
+}

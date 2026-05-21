@@ -1,9 +1,8 @@
 import { prisma } from "../../../db.config.js";
 
-export const addUser = async (data: any) => {
-  const user = await prisma.user.findFirst({ where: { email: data.email } });
-
-  if (user) {
+export const addUser = async (data: any): Promise<number | null> => {
+  const existing = await prisma.user.findFirst({ where: { email: data.email } });
+  if (existing) {
     return null;
   }
 
@@ -13,17 +12,29 @@ export const addUser = async (data: any) => {
       name: data.name,
       gender: data.gender,
       birth: data.birth,
-      address: data.address,
+      address: data.address ?? "",
       detailAddress: data.detailAddress,
       phoneNumber: data.phoneNumber,
     },
   });
-
   return created.id;
 };
 
 export const getUser = async (userId: number) => {
   return await prisma.user.findUnique({ where: { id: userId } });
+};
+
+export const setPreference = async (userId: number, foodCategoryId: number): Promise<void> => {
+  await prisma.userFavorCategory.create({
+    data: { userId, foodCategoryId },
+  });
+};
+
+export const getUserPreferencesByUserId = async (userId: number) => {
+  return await prisma.userFavorCategory.findMany({
+    where: { userId },
+    include: { foodCategory: true },
+  });
 };
 
 export const getReviewsByMemberId = async (memberId: number, cursor: number) => {
@@ -42,22 +53,4 @@ export const getMemberMissionsInProgress = async (memberId: number, cursor: numb
     orderBy: { id: "asc" },
     take: 5,
   });
-};
-
-export const checkMissionAlreadyInProgress = async (memberId: number, missionId: number): Promise<boolean> => {
-  const result = await prisma.memberMission.findFirst({
-    where: { memberId, missionId, missionStatus: "진행중" },
-  });
-  return result !== null;
-};
-
-export const addMemberMission = async (memberId: number, missionId: number): Promise<number> => {
-  const created = await prisma.memberMission.create({
-    data: { memberId, missionId, missionStatus: "진행중" },
-  });
-  return created.id;
-};
-
-export const getMemberMission = async (memberMissionId: number): Promise<any | null> => {
-  return await prisma.memberMission.findUnique({ where: { id: memberMissionId } });
 };

@@ -1,36 +1,17 @@
+// 요청 DTO
 export interface UserSignUpRequest {
-  name: string;
   email: string;
+  name: string;
   gender: string;
   birth: Date;
-  address: string;
+  address?: string;
   detailAddress?: string;
   phoneNumber: string;
+  preferences?: number[];
 }
 
-export const bodyToUser = (body: UserSignUpRequest): UserSignUpRequest => {
-  return {
-    name: body.name,
-    email: body.email,
-    gender: body.gender,
-    birth: new Date(body.birth),
-    address: body.address,
-    detailAddress: body.detailAddress,
-    phoneNumber: body.phoneNumber,
-  };
-};
-
+// 응답 DTO
 export interface UserSignUpResponse {
-  email: string;
-  name: string;
-  preferCategory: string[];
+  userId: number;
+  preferences: string[];
 }
-
-export const responseFromUser = (data: { user: any; preferences: any[] }): UserSignUpResponse => {
-  const preferCategory = data.preferences.map((p) => p.foodCategory.name);
-  return {
-    email: data.user.email,
-    name: data.user.name,
-    preferCategory,
-  };
-};

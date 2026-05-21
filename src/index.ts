@@ -1,38 +1,68 @@
 import dotenv from "dotenv";
-import express, { Express, Response } from "express";
-import cors from "cors";
-import { handleUserSignUp, handleListMemberReviews, handleListMemberMissions } from "./modules/users/controllers/user.controller.js";
-import { handleAddStore, handleListStoreReviews, handleListStoreMissions } from "./modules/stores/controllers/store.controller.js";
-import { handleAddReview } from "./modules/reviews/controllers/review.controller.js";
-import { handleAddMission, handleAddMemberMission, handleCompleteMemberMission } from "./modules/missions/controllers/mission.controller.js";
-
 dotenv.config();
+
+import express, { Express, NextFunction, Request, Response } from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import morgan from "morgan";
+import { RegisterRoutes } from "./generated/routes.js";
+import { AppError } from "./common/errors/app.error.js";
 
 const app: Express = express();
 const port = process.env.PORT || 3000;
 
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.error = function ({ errorCode = null, message = null, data = null }) {
+    return this.json({
+      resultType: "FAILED",
+      error: { errorCode, message, data },
+      data: null,
+    });
+  };
+  next();
+});
+
+app.use(morgan("dev"));
+app.use(cookieParser());
 app.use(cors());
 app.use(express.static("public"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-app.get("/", (_req, res: Response) => {
-  res.send("Hello World! This is TypeScript Server!");
+const router = express.Router();
+RegisterRoutes(router);
+app.use("/api/v1", router);
+
+app.get("/test", (req, res) => {
+  res.send("Hello!");
 });
 
-app.post("/api/v1/users/signup", handleUserSignUp);
-app.get("/api/v1/members/:memberId/reviews", handleListMemberReviews);
-app.get("/api/v1/members/:memberId/missions", handleListMemberMissions);
+app.get("/setcookie", (req, res) => {
+  res.cookie("myCookie", "hello", { maxAge: 60000 });
+  res.send("쿠키가 생성되었습니다!");
+});
 
-app.post("/api/v1/stores", handleAddStore);
-app.get("/api/v1/stores/:storeId/reviews", handleListStoreReviews);
-app.get("/api/v1/stores/:storeId/missions", handleListStoreMissions);
+app.get("/getcookie", (req, res) => {
+  const myCookie = req.cookies.myCookie;
+  if (myCookie) {
+    console.log(req.cookies);
+    res.send(`당신의 쿠키: ${myCookie}`);
+  } else {
+    res.send("쿠키가 없습니다.");
+  }
+});
 
-app.post("/api/v1/reviews", handleAddReview);
+app.use((err: AppError, req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) {
+    return next(err);
+  }
 
-app.post("/api/v1/missions", handleAddMission);
-app.post("/api/v1/member-missions", handleAddMemberMission);
-app.patch("/api/v1/member-missions/:memberMissionId", handleCompleteMemberMission);
+  res.status(err.statusCode || 500).error({
+    errorCode: err.errorCode || "unknown",
+    message: err.message || null,
+    data: err.data || null,
+  });
+});
 
 app.listen(port, () => {
   console.log(`[server]: Server is running at http://localhost:${port}`);

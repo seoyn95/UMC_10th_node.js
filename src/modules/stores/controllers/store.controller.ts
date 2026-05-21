@@ -1,31 +1,34 @@
-import { Request, Response, NextFunction } from "express";
-import { StatusCodes } from "http-status-codes";
-import { bodyToStore, StoreRequest } from "../dtos/store.dto.js";
+import { Body, Controller, Get, Post, Path, Query, Route, Tags } from "tsoa";
+import { StoreRequest } from "../dtos/store.dto.js";
 import { storeAdd, listStoreReviews, listStoreMissions } from "../services/store.service.js";
+import { ApiResponse, success } from "../../../common/responses/response.js";
 
-export const handleAddStore = async (req: Request, res: Response, next: NextFunction) => {
-  const store = await storeAdd(bodyToStore(req.body as StoreRequest));
-  res.status(StatusCodes.OK).json({ result: store });
-};
-
-export const handleListStoreReviews = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const storeId = parseInt(req.params.storeId, 10);
-    const cursor = typeof req.query.cursor === "string" ? parseInt(req.query.cursor, 10) : 0;
-    const reviews = await listStoreReviews(storeId, cursor);
-    res.status(StatusCodes.OK).json(reviews);
-  } catch (err) {
-    next(err);
+@Route("stores")
+@Tags("Stores")
+export class StoreController extends Controller {
+  @Post()
+  public async handleAddStore(
+    @Body() body: StoreRequest,
+  ): Promise<ApiResponse<any>> {
+    const store = await storeAdd(body);
+    return success(store);
   }
-};
 
-export const handleListStoreMissions = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const storeId = parseInt(req.params.storeId, 10);
-    const cursor = typeof req.query.cursor === "string" ? parseInt(req.query.cursor, 10) : 0;
-    const missions = await listStoreMissions(storeId, cursor);
-    res.status(StatusCodes.OK).json(missions);
-  } catch (err) {
-    next(err);
+  @Get("{storeId}/reviews")
+  public async handleListStoreReviews(
+    @Path() storeId: number,
+    @Query() cursor: number = 0,
+  ): Promise<ApiResponse<any>> {
+    const result = await listStoreReviews(storeId, cursor);
+    return success(result);
   }
-};
+
+  @Get("{storeId}/missions")
+  public async handleListStoreMissions(
+    @Path() storeId: number,
+    @Query() cursor: number = 0,
+  ): Promise<ApiResponse<any>> {
+    const result = await listStoreMissions(storeId, cursor);
+    return success(result);
+  }
+}

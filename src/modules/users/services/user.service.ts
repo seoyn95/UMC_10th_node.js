@@ -1,22 +1,45 @@
-import { UserSignUpRequest } from "../dtos/user.dto.js";
-import { addUser, getUser, getReviewsByMemberId, getMemberMissionsInProgress } from "../repositories/user.repositories.js";
+import { UserSignUpRequest, UserSignUpResponse } from "../dtos/user.dto.js";
+import {
+  addUser,
+  getUser,
+  getUserPreferencesByUserId,
+  setPreference,
+  getReviewsByMemberId,
+  getMemberMissionsInProgress,
+} from "../repositories/user.repositories.js";
+import { DuplicateUserEmailError } from "../../../common/errors/error.js";
 
-export const userSignUp = async (data: UserSignUpRequest) => {
+export const userSignUp = async (
+  data: UserSignUpRequest,
+): Promise<UserSignUpResponse> => {
   const joinUserId = await addUser({
-    name: data.name,
     email: data.email,
+    name: data.name,
     gender: data.gender,
-    birth: data.birth,
+    birth: new Date(data.birth),
     address: data.address,
     detailAddress: data.detailAddress,
     phoneNumber: data.phoneNumber,
   });
 
   if (joinUserId === null) {
-    throw new Error("이미 존재하는 이메일입니다.");
+    throw new DuplicateUserEmailError("이미 존재하는 이메일입니다.", data);
   }
 
-  return await getUser(joinUserId);
+  for (const preference of data.preferences ?? []) {
+    await setPreference(joinUserId, preference);
+  }
+
+  const user = await getUser(joinUserId);
+  const userId = user!.id;
+  const preferences = (await getUserPreferencesByUserId(joinUserId)).map(
+    (obj) => obj.foodCategory.name,
+  );
+
+  return {
+    userId,
+    preferences,
+  };
 };
 
 export const listMemberReviews = async (memberId: number, cursor: number) => {
