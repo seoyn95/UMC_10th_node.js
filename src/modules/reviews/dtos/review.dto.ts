@@ -1,7 +1,11 @@
 export interface ReviewRequest {
+  /** 리뷰를 작성하는 회원 ID */
   member_id: number;
+  /** 리뷰 대상 가게 ID */
   store_id: number;
+  /** 리뷰 내용 */
   body: string;
+  /** 평점 (1~5) */
   rating: number;
 }
 

@@ -1,8 +1,13 @@
 export interface StoreRequest {
+  /** 가게 이름 */
   name: string;
+  /** 가게 주소 */
   address: string;
+  /** 초기 평점 (기본값: 0) */
   rating?: number;
+  /** 가게 카테고리 ID */
   category_id: number;
+  /** 지역 ID */
   region_id: number;
 }
 

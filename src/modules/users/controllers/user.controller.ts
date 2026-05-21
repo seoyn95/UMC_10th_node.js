@@ -7,6 +7,7 @@ import {
   Post,
   Query,
   Request,
+  Response,
   Route,
   Tags,
 } from "tsoa";
@@ -19,7 +20,13 @@ import { Request as ExpressRequest } from "express";
 @Route("users")
 @Tags("Users")
 export class UserController extends Controller {
+  /**
+   * 회원가입 API
+   * @summary 새로운 유저를 등록합니다.
+   */
   @Post("signup")
+  @Response<ApiResponse<UserSignUpResponse>>(200, "회원가입 성공")
+  @Response<ApiResponse<null>>(409, "중복된 이메일 에러")
   public async handleUserSignUp(
     @Body() body: UserSignUpRequest,
   ): Promise<ApiResponse<UserSignUpResponse>> {
@@ -27,18 +34,32 @@ export class UserController extends Controller {
     return success(user);
   }
 
+  /**
+   * 내 리뷰 목록 조회 API
+   * @summary 특정 회원이 작성한 리뷰 목록을 커서 기반 페이지네이션으로 조회합니다.
+   */
   @Get("{memberId}/reviews")
+  @Response<ApiResponse<any>>(200, "리뷰 목록 조회 성공")
+  @Response<ApiResponse<null>>(404, "존재하지 않는 회원")
   public async handleListMemberReviews(
     @Path() memberId: number,
+    /** 마지막으로 조회한 리뷰 ID (첫 요청 시 0) */
     @Query() cursor: number = 0,
   ): Promise<ApiResponse<any>> {
     const result = await listMemberReviews(memberId, cursor);
     return success(result);
   }
 
+  /**
+   * 내 미션 목록 조회 API
+   * @summary 특정 회원의 진행 중인 미션 목록을 커서 기반 페이지네이션으로 조회합니다.
+   */
   @Get("{memberId}/missions")
+  @Response<ApiResponse<any>>(200, "미션 목록 조회 성공")
+  @Response<ApiResponse<null>>(404, "존재하지 않는 회원")
   public async handleListMemberMissions(
     @Path() memberId: number,
+    /** 마지막으로 조회한 미션 ID (첫 요청 시 0) */
     @Query() cursor: number = 0,
   ): Promise<ApiResponse<any>> {
     const result = await listMemberMissions(memberId, cursor);
