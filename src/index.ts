@@ -8,8 +8,10 @@ import morgan from "morgan";
 import swaggerUi from "swagger-ui-express";
 import path from "path";
 import fs from "fs";
+import passport from "passport";
 import { RegisterRoutes } from "./generated/routes.js";
 import { AppError } from "./common/errors/app.error.js";
+import { googleStrategy, jwtStrategy } from "./auth.config.js";
 
 const app: Express = express();
 const port = process.env.PORT || 3000;
@@ -25,12 +27,16 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
+passport.use(googleStrategy);
+passport.use(jwtStrategy);
+
 app.use(morgan("dev"));
 app.use(cookieParser());
 app.use(cors());
 app.use(express.static("public"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+app.use(passport.initialize());
 
 const swaggerFile = JSON.parse(
   fs.readFileSync(path.resolve("dist/swagger.json"), "utf8")
@@ -40,6 +46,24 @@ app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerFile));
 const router = express.Router();
 RegisterRoutes(router);
 app.use("/api/v1", router);
+
+const isLogin = passport.authenticate("jwt", { session: false });
+
+app.get("/mypage", isLogin, (req, res) => {
+  res.status(200).json({
+    message: `인증 성공! ${(req.user as any).name}님의 마이페이지입니다.`,
+    user: req.user,
+  });
+});
+
+app.get("/oauth2/login/google", passport.authenticate("google", { session: false }));
+app.get(
+  "/oauth2/callback/google",
+  passport.authenticate("google", { session: false, failureRedirect: "/login-failed" }),
+  (req, res) => {
+    res.status(200).json({ success: true, tokens: req.user });
+  }
+);
 
 app.get("/test", (req, res) => {
   res.send("Hello!");
